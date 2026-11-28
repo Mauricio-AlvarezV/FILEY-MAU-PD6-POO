@@ -1,0 +1,17 @@
+# Archivos compilados de Maven
+target/
+
+# Archivos Java compilados
+*.class
+
+# Variables de entorno y credenciales
+.env
+.env.*
+
+# Configuracion de IDE
+.idea/
+.vscode/
+
+# Archivos temporales
+*.log
+*.tmp
