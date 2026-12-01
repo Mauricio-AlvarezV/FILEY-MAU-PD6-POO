@@ -267,7 +267,113 @@ public class PagoDAO {
                     "Error al eliminar el pago.", e);
         }
     }
+    // READ: este en lista las reservaciones con saldo pendiente
+public List<String> listarReservacionesConPagoPendiente() {
 
+    List<String> pendientes = new ArrayList<>();                     
+
+    String sql = """
+            SELECT
+                e.nombre,
+                r.identificador AS id_reservacion,
+                r.costo_total,
+                COALESCE(SUM(p.monto), 0) AS total_pagado,
+                r.costo_total - COALESCE(SUM(p.monto), 0) AS saldo_pendiente
+            FROM editoriales e
+            JOIN reservaciones r
+                ON r.id_editorial = e.identificador
+            LEFT JOIN pagos p
+                ON p.id_reservacion = r.identificador
+            GROUP BY
+                e.identificador,
+                e.nombre,
+                r.identificador,
+                r.costo_total
+            HAVING COALESCE(SUM(p.monto), 0) < r.costo_total
+            ORDER BY e.nombre
+            """;
+
+    try (Connection conexion = ConexionBD.obtenerConexion();
+         PreparedStatement sentencia = conexion.prepareStatement(sql);
+         ResultSet resultado = sentencia.executeQuery()) {
+
+        while (resultado.next()) {
+
+            String editorial = resultado.getString("nombre");
+            int idReservacion = resultado.getInt("id_reservacion");
+            BigDecimal costo = resultado.getBigDecimal("costo_total");
+            BigDecimal pagado = resultado.getBigDecimal("total_pagado");
+            BigDecimal pendiente = resultado.getBigDecimal("saldo_pendiente");
+
+            pendientes.add(
+                    "Editorial: " + editorial
+                    + " | Reservacion: " + idReservacion
+                    + " | Costo: $" + costo
+                    + " | Pagado: $" + pagado
+                    + " | Pendiente: $" + pendiente
+            );
+        }
+
+    } catch (SQLException e) {
+        throw new AccesoDatosException(
+                "Error al consultar las reservaciones con pagos pendientes.", e);
+    }
+
+    return pendientes;
+}
+
+
+// READ: En lista las editoriales que ya saldaron su reservacion
+public List<String> listarEditorialesConReservacionPagada() {
+
+    List<String> editoriales = new ArrayList<>();
+
+    String sql = """
+            SELECT
+                e.nombre,
+                r.identificador AS id_reservacion,
+                r.costo_total,
+                COALESCE(SUM(p.monto), 0) AS total_pagado
+            FROM editoriales e
+            JOIN reservaciones r
+                ON r.id_editorial = e.identificador
+            LEFT JOIN pagos p
+                ON p.id_reservacion = r.identificador
+            GROUP BY
+                e.identificador,
+                e.nombre,
+                r.identificador,
+                r.costo_total
+            HAVING COALESCE(SUM(p.monto), 0) >= r.costo_total
+            ORDER BY e.nombre
+            """;
+
+    try (Connection conexion = ConexionBD.obtenerConexion();
+         PreparedStatement sentencia = conexion.prepareStatement(sql);
+         ResultSet resultado = sentencia.executeQuery()) {
+
+        while (resultado.next()) {
+
+            String editorial = resultado.getString("nombre");
+            int idReservacion = resultado.getInt("id_reservacion");
+            BigDecimal costo = resultado.getBigDecimal("costo_total");
+            BigDecimal pagado = resultado.getBigDecimal("total_pagado");
+
+            editoriales.add(
+                    "Editorial: " + editorial
+                    + " | Reservacion: " + idReservacion
+                    + " | Costo: $" + costo
+                    + " | Total pagado: $" + pagado
+            );
+        }
+
+    } catch (SQLException e) {
+        throw new AccesoDatosException(
+                "Error al consultar las editoriales con reservaciones pagadas.", e);
+    }
+
+    return editoriales;
+}
     // VALIDAR: comprobar que no se supere el costo total
     private void validarSaldoDisponible(
             Connection conexion,

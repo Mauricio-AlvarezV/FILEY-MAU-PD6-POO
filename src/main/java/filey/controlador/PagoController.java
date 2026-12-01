@@ -97,4 +97,13 @@ public class PagoController {
 
         pagoDAO.eliminar(identificador);
     }
+    // READ: lista las editoriales que ya saldaron su reservacion llamando los metodos de pago DAO
+public List<String> listarEditorialesConReservacionPagada() {
+    return pagoDAO.listarEditorialesConReservacionPagada();
+}
+
+// READ: listar reservaciones con pagos pendientes
+public List<String> listarReservacionesConPagoPendiente() {
+    return pagoDAO.listarReservacionesConPagoPendiente();
+}
 }
